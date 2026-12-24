@@ -4,7 +4,7 @@ from database import Base
 
 class Projectmembers(Base):
     __tablename__ ="project_manager"
-    __table_args__ =(UniqueConstraint("user_id","project_id", name="uq_project_member"))
+    __table_args__ =(UniqueConstraint("user_id","project_id", name="uq_project_member"),)
     
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id:Mapped[int]=mapped_column(ForeignKey("users.id"), index=True)
