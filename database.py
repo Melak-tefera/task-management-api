@@ -7,6 +7,6 @@ Sessionlocal= async_sessionmaker(bind=engine, class_=AsyncSession,expire_on_comm
 class Base(DeclarativeBase):
     pass
 async def get_db():
-    async with Sessionlocal as db:
+    async with Sessionlocal() as db:
         yield db
         
