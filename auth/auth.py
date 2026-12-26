@@ -4,8 +4,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db
 from models.users import User
-from schemas.userschema import UserCreate, UserResponse
-from core.security import hash_password
+from schemas.userschema import UserCreate, UserResponse, UserLogin,TokenResponse
+from core.security import hash_password,verify_password, create_access_token
 
 router= APIRouter(prefix="/auth", tags=["AUTHENTICATION"])
 @router.post("/register", response_model=UserResponse)
@@ -26,4 +26,17 @@ async def register(data:UserCreate, db:AsyncSession=Depends(get_db)):
     await db.refresh(new_user)
     return new_user
     
-    
+@router.post("/login",response_model=TokenResponse)
+async def login(data:UserLogin, db:AsyncSession=Depends(get_db)):
+    email=str(data.email).lower()
+    result= await db.execute(select(User).where(User.email==email))
+    user= result.scalar_one_or_none()
+    if user is None:
+        raise HTTPException(status_code=401,detail="Invalid email or password")
+    if not verify_password(data.hashed_password,user.hashed_password):
+        raise HTTPException(status_code=401,detail="Invalid email or password")
+
+    if not user.isactive:
+        raise HTTPException(status_code=403,detail="Account is inactive")
+    access_token=create_access_token(user.id)
+    return TokenResponse(access_token=access_token,token_type="bearer")
