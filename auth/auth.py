@@ -5,7 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db
 from models.users import User
 from schemas.userschema import UserCreate, UserResponse, UserLogin,TokenResponse
-from core.security import hash_password,verify_password, create_access_token
+from core.security import hash_password,verify_password, create_access_token, get_current_user
+
 
 router= APIRouter(prefix="/auth", tags=["AUTHENTICATION"])
 @router.post("/register", response_model=UserResponse)
@@ -40,3 +41,7 @@ async def login(data:UserLogin, db:AsyncSession=Depends(get_db)):
         raise HTTPException(status_code=403,detail="Account is inactive")
     access_token=create_access_token(user.id)
     return TokenResponse(access_token=access_token,token_type="bearer")
+
+@router.get("/me",response_model=UserResponse)
+async def get_my_profile(current_user:User=Depends(get_current_user),db:AsyncSession=Depends(get_db)):
+    return current_user
