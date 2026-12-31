@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import String, Boolean, ForeignKey, DateTime
+from sqlalchemy import String, Boolean, ForeignKey, DateTime,func
 from sqlalchemy.orm import Mapped, mapped_column
 from database import Base
 
@@ -12,3 +12,4 @@ class RefreshToken(Base):
     token_hash: Mapped[str] = mapped_column(String(64),unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     revoked: Mapped[bool] = mapped_column(Boolean,default=False)
+    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True), server_default= func.now())
