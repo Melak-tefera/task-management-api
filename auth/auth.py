@@ -1,11 +1,32 @@
 from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
-from sqlalchemy import select
+from datetime import datetime, timezone, timedelta
+from config import settings
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from database import get_db
 from models.users import User
-from schemas.userschema import UserCreate, UserResponse, UserLogin,TokenResponse
-from core.security import hash_password,verify_password, create_access_token, get_current_user
+from models.refreshtokens import RefreshToken
+from schemas.userschema import UserCreate, UserResponse, UserLogin,TokenResponse, RefreshTokenRequest,LogoutResponse
+from core.security import hash_password,verify_password, create_access_token, get_current_user, create_refresh_token, hash_refresh_token
+
+
+async def create_token_pair(id:int, db:AsyncSession)->TokenResponse:
+    access_token=create_access_token(id)
+    raw_refresh_token= create_refresh_token()
+    refresh_token_hash= hash_refresh_token(raw_refresh_token)
+    exp_at= datetime.now(timezone.utc)+timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
+    refresh_record= RefreshToken(user_id=id, token_hash=refresh_token_hash, expires_at=exp_at, revoked=False,)
+    db.add(refresh_record)
+    await db.commit()
+    await db.refresh(refresh_record)
+    return 
+    
+
+
+
+
+
 
 
 router= APIRouter(prefix="/auth", tags=["AUTHENTICATION"])
