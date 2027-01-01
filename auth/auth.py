@@ -84,7 +84,12 @@ async def refresh(data:RefreshTokenRequest, db:AsyncSession=Depends(get_db)):
     return token_pair
 
 @router.post("/logout", response_model=LogoutResponse )
-async def logout():
+async def logout(data:RefreshTokenRequest, db:AsyncSession=Depends(get_db)):
+    incoming_token= hash_refresh_token(data.refresh_token)
+    result= db.execute(update(RefreshToken).where(RefreshToken.token_hash==incoming_token,RefreshToken.revoked.is_(False)).values(revoked=True))
+    await db.commit()
+    
+    
     
 
 
