@@ -11,6 +11,8 @@ from schemas.userschema import UserCreate, UserResponse, UserLogin,TokenResponse
 from core.security import hash_password,verify_password, create_access_token, get_current_user, create_refresh_token, hash_refresh_token
 
 
+
+
 async def create_token_pair(id:int, db:AsyncSession)->TokenResponse:
     access_token=create_access_token(id)
     raw_refresh_token= create_refresh_token()
@@ -36,7 +38,6 @@ async def register(data:UserCreate, db:AsyncSession=Depends(get_db)):
     existing_email= result.scalar_one_or_none()
     if existing_email:
         raise HTTPException(status_code=409,detail="Email already registered")
-    
     new_user= User(fullname=data.fullname, email=email,hashed_password=hash_password(data.hashed_password))
     db.add(new_user)
     try:
@@ -46,6 +47,10 @@ async def register(data:UserCreate, db:AsyncSession=Depends(get_db)):
         raise HTTPException( status_code=409,detail="Email already registered")
     await db.refresh(new_user)
     return new_user
+    
+    
+    
+    
     
     
     
@@ -68,6 +73,8 @@ async def login(data:UserLogin, db:AsyncSession=Depends(get_db)):
 
 
 
+
+
 @router.post("/refresh", response_model=TokenResponse)
 async def refresh(data:RefreshTokenRequest, db:AsyncSession=Depends(get_db)):
     incoming_token=hash_refresh_token(data.refresh_token)
@@ -81,16 +88,24 @@ async def refresh(data:RefreshTokenRequest, db:AsyncSession=Depends(get_db)):
         await db.commit()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail="Invalid or expired refresh token",)
     token_pair= create_token_pair(user.id, db)
-    return token_pair
+    return await token_pair
+
+
+
+
+
+
 
 @router.post("/logout", response_model=LogoutResponse )
 async def logout(data:RefreshTokenRequest, db:AsyncSession=Depends(get_db)):
     incoming_token= hash_refresh_token(data.refresh_token)
     result= db.execute(update(RefreshToken).where(RefreshToken.token_hash==incoming_token,RefreshToken.revoked.is_(False)).values(revoked=True))
     await db.commit()
+    return LogoutResponse(message="logout sucussfully")
     
     
     
+
 
 
 

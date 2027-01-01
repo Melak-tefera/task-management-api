@@ -27,7 +27,7 @@ def create_access_token(id:int):
 def create_refresh_token():
     return secrets.token_urlsafe(32)
 def hash_refresh_token(token:str):
-    return hashlib.sha256(token.encode("utf-8")).hexdigest
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 bearer_scheme= HTTPBearer(auto_error=False)
 async def get_current_user(credential:HTTPAuthorizationCredentials|None= Depends(bearer_scheme),db:AsyncSession=Depends(get_db)):
