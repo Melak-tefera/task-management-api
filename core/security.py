@@ -30,7 +30,7 @@ def verify_password(plain_password:str, hashed_password:str):
 
 def create_access_token(id:int):
     exp_date= datetime.now(timezone.utc)+timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
-    payload = {"sub": str(id),"exp": exp_date,"type": "access"}
+    payload = {"sub": str(id),"exp": exp_date,"typ": "access"}
     return jwt.encode(payload,settings.SECRET_KEY,algorithm=settings.ALGORITHM)
 
 
@@ -70,7 +70,7 @@ async def require_project_member(project_id:int, current_user:User=Depends(get_c
     project= await db.get(Project,project_id)
     if project is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,detail="Project not found",)
-    result= await db.execute(select(Projectmembers).where(Projectmembers.project_id==project_id, Projectmembers.user_id==current_user))
+    result= await db.execute(select(Projectmembers).where(Projectmembers.project_id==project_id, Projectmembers.user_id==current_user.id))
     membership= result.scalar_one_or_none()
     if membership is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail="You are not a member of this project",)

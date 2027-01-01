@@ -87,8 +87,9 @@ async def refresh(data:RefreshTokenRequest, db:AsyncSession=Depends(get_db)):
     if user is None or not user.isactive:
         await db.commit()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail="Invalid or expired refresh token",)
-    token_pair= create_token_pair(user.id, db)
-    return await token_pair
+    token_pair= await create_token_pair(user.id, db)
+    await db.commit()
+    return  token_pair
 
 
 
@@ -99,7 +100,7 @@ async def refresh(data:RefreshTokenRequest, db:AsyncSession=Depends(get_db)):
 @router.post("/logout", response_model=LogoutResponse )
 async def logout(data:RefreshTokenRequest, db:AsyncSession=Depends(get_db)):
     incoming_token= hash_refresh_token(data.refresh_token)
-    result= db.execute(update(RefreshToken).where(RefreshToken.token_hash==incoming_token,RefreshToken.revoked.is_(False)).values(revoked=True))
+    result= await db.execute(update(RefreshToken).where(RefreshToken.token_hash==incoming_token,RefreshToken.revoked.is_(False)).values(revoked=True))
     await db.commit()
     return LogoutResponse(message="logout sucussfully")
     
