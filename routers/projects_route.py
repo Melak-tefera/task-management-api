@@ -6,7 +6,7 @@ from models.users import User
 from models.projects import Project
 from models.project_member import Projectmembers
 from schemas.projectschema import ProjectCreate,ProjectResponse
-from core.security import get_current_user
+from core.security import get_current_user, require_project_member
 from core.roles import ProjectRole
 
 
@@ -27,3 +27,16 @@ async def create_project(data:ProjectCreate, current_user:User=Depends(get_curre
         raise
     await db.refresh(project)
     return project
+
+@router.get("/", response_model= list[ProjectResponse])
+async def get_all_my_projects(db:AsyncSession=Depends(get_db), current_user:User=Depends(get_current_user)):
+    statement= (select(Project).join(Projectmembers, Project.id==Projectmembers.project_id).where(Projectmembers.user_id==current_user.id).order_by(Project.created_at.desc()))
+    result= await db.execute(statement)
+    projects= result.scalars().all()
+    return projects
+
+@router.get("/{project_id}", response_model=ProjectResponse)
+async def get_project_by_project_id(project_id:int, db:AsyncSession=Depends(get_db), membership=Depends(require_project_member)):
+    project= await db.get(Project, project_id)
+    return project
+    
