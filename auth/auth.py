@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks, status
 from datetime import datetime, timezone, timedelta
 from config import settings
 from sqlalchemy import select, update
@@ -18,9 +18,8 @@ async def create_token_pair(id:int, db:AsyncSession)->TokenResponse:
     exp_at= datetime.now(timezone.utc)+timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS)
     refresh_record= RefreshToken(user_id=id, token_hash=refresh_token_hash, expires_at=exp_at, revoked=False,)
     db.add(refresh_record)
-    await db.commit()
-    await db.refresh(refresh_record)
-    return 
+
+    return TokenResponse(access_token=access_token, refresh_token=raw_refresh_token, token_type="bearer")
     
 
 
@@ -48,6 +47,8 @@ async def register(data:UserCreate, db:AsyncSession=Depends(get_db)):
     await db.refresh(new_user)
     return new_user
     
+    
+    
 @router.post("/login",response_model=TokenResponse)
 async def login(data:UserLogin, db:AsyncSession=Depends(get_db)):
     email=str(data.email).lower()
@@ -60,8 +61,33 @@ async def login(data:UserLogin, db:AsyncSession=Depends(get_db)):
 
     if not user.isactive:
         raise HTTPException(status_code=403,detail="Account is inactive")
-    access_token=create_access_token(user.id)
-    return TokenResponse(access_token=access_token,token_type="bearer")
+    
+    token_pair= await create_token_pair(user.id, db)
+    await db.commit()
+    return token_pair
+
+
+
+@router.post("/refresh", response_model=TokenResponse)
+async def refresh(data:RefreshTokenRequest, db:AsyncSession=Depends(get_db)):
+    incoming_token=hash_refresh_token(data.refresh_token)
+    current_time= datetime.now(timezone.utc)
+    result= await db.execute(update(RefreshToken).where(RefreshToken.token_hash==incoming_token,RefreshToken.revoked.is_(False),RefreshToken.expires_at>current_time).values(revoked=True).returning(RefreshToken.user_id))
+    user_id=result.scalar_one_or_none()
+    if user_id is None:
+         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail="Invalid or expired refresh token",)
+    user= await db.get(User, user_id)
+    if user is None or not user.isactive:
+        await db.commit()
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,detail="Invalid or expired refresh token",)
+    token_pair= create_token_pair(user.id, db)
+    return token_pair
+
+@router.post("/logout", response_model=LogoutResponse )
+async def logout():
+    
+
+
 
 @router.get("/me",response_model=UserResponse)
 async def get_my_profile(current_user:User=Depends(get_current_user),db:AsyncSession=Depends(get_db)):
