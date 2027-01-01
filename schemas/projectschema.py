@@ -3,13 +3,13 @@ from pydantic import BaseModel, EmailStr, ConfigDict, Field
 
 
 class ProjectCreate(BaseModel):
-    ame: str = Field(min_length=2,max_length=50)
-    description: str= Field(min_length=5, max_length=300)
+    name: str = Field(min_length=2,max_length=150)
+    description: str|None= Field(default=None, max_length=1000)
     
 class ProjectResponse(BaseModel):
     id: int
     name: str
-    description:str
+    description:str|None
     owner_is:int
     created_at: datetime
 
